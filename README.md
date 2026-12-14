@@ -1,26 +1,80 @@
 # Deblock Flights
 
-`GET /flights` searches CrazyAir and ToughJet concurrently and returns a JSON array ordered by total fare, lowest first.
+> **AI disclosure** — This project was generated over a couple of iterations with Codex and Astra.
 
-## Run and test
+## Run and test locally
 
-Use JDK 21 and the included Gradle wrapper. The build generates the HTTP interface and response model from the [OpenAPI contract](docs/openapi/deblock-flights-openapi.yaml).
+Install **JDK 21** and run the commands below from the repository root. The Gradle wrapper is included. On Windows, use `gradlew.bat` in place of `./gradlew`.
+
+### Test without running any suppliers
+
+Run the full test suite with the first command, or run just the end-to-end search with the second.
 
 ```sh
-./gradlew build
+./gradlew test
+./gradlew :deblock-flights-adapters:test --tests '*SearchFlightsComponentTest' --rerun
+```
+
+[SearchFlightsComponentTest](deblock-flights-adapters/src/test/kotlin/org/deblock/exercise/component/SearchFlightsComponentTest.kt) starts Spring Boot and WireMock on random ports, sends a real HTTP request, and checks both supplier requests and the [expected response](deblock-flights-adapters/src/test/resources/flights.json). The three fares should appear in ascending order, `95.96`, `120.01`, then `145.00`.
+
+### Run the service
+
+Start the application in one terminal.
+
+```sh
 ./gradlew :deblock-flights-adapters:bootRun
 ```
 
-Run `./gradlew test` for tests alone. [SearchFlightsComponentTest](deblock-flights-adapters/src/test/kotlin/org/deblock/exercise/component/SearchFlightsComponentTest.kt) runs Spring Boot and WireMock on random ports, sends a real HTTP search, checks both supplier requests, and verifies the complete ordered response. Tests need no external services.
-
-For manual searches, start the suppliers or point `CRAZY_AIR_URL` and `TOUGH_JET_URL` at their search endpoints before running `bootRun`. The defaults are `http://localhost:8081/flights` and `http://localhost:8082/flights`. Both endpoints accept a JSON POST and return a JSON array. The assignment provides no live endpoints.
+In another terminal, check that the service reports `"status":"UP"`. This works even when no suppliers are running.
 
 ```sh
-curl 'http://localhost:8080/flights?origin=LHR&destination=AMS&departureDate=2030-06-01&returnDate=2030-06-05&numberOfPassengers=2'
 curl 'http://localhost:9001/actuator/health'
 ```
 
+### Search for flights manually
+
+The assignment provides no live suppliers. To try the API with sample data, run `jshell` from the repository root in a separate terminal and paste the following snippet. Leave JShell open while testing.
+
+```java
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.nio.file.*;
+
+void stub(int port, String name) throws Exception {
+    var body = Files.readAllBytes(Path.of("deblock-flights-adapters/src/test/resources/" + name + ".json"));
+    var server = HttpServer.create(new InetSocketAddress("localhost", port), 0);
+    server.createContext("/flights", exchange -> {
+        try (exchange) {
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+        }
+    });
+    server.start();
+}
+
+stub(8081, "crazy-air");
+stub(8082, "tough-jet");
+```
+
+In the terminal you used for the health check, run the search.
+
+```sh
+curl 'http://localhost:8080/flights?origin=LHR&destination=AMS&departureDate=2030-06-01&returnDate=2030-06-05&numberOfPassengers=2'
+```
+
+`GET /flights` queries both suppliers concurrently and returns a JSON array sorted by total fare. The stubs always return the sample flights. If both suppliers are unavailable, expect `502 Bad Gateway`. Type `/exit` in JShell to stop the stubs and press `Ctrl+C` in the first terminal to stop the service.
+
+To use your own supplier endpoints, set these environment variables before starting the application.
+
+| Supplier | Environment variable | Default POST URL | Example response |
+|---|---|---|---|
+| CrazyAir | `CRAZY_AIR_URL` | `http://localhost:8081/flights` | [crazy-air.json](deblock-flights-adapters/src/test/resources/crazy-air.json) |
+| ToughJet | `TOUGH_JET_URL` | `http://localhost:8082/flights` | [tough-jet.json](deblock-flights-adapters/src/test/resources/tough-jet.json) |
+
 ## Architecture
+
+Run `./gradlew build` to generate the HTTP interface and response model from the [OpenAPI contract](docs/openapi/deblock-flights-openapi.yaml), run all tests, and package the application.
 
 - [Domain](deblock-flights-domain) owns the search criteria, flight times and fare rules. It uses Kotlin and the JDK.
 - [Application](deblock-flights-application) defines the `SearchFlightsPort` input port and the `RetrieveFlightsPort` output port. `SearchFlightsUseCase` dispatches all supplier requests concurrently, then merges and sorts successful results with a Java Stream. The module depends only on the domain and the Kotlin standard library.
