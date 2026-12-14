@@ -1,3 +1,43 @@
+# Deblock Flights
+
+`GET /flights` searches CrazyAir and ToughJet concurrently and returns a JSON array ordered by total fare, lowest first.
+
+## Run and test
+
+Use JDK 21 and the included Gradle wrapper. The build generates the HTTP interface and response model from the [OpenAPI contract](docs/openapi/deblock-flights-openapi.yaml).
+
+```sh
+./gradlew build
+./gradlew :deblock-flights-adapters:bootRun
+```
+
+Run `./gradlew test` for tests alone. [SearchFlightsComponentTest](deblock-flights-adapters/src/test/kotlin/org/deblock/exercise/component/SearchFlightsComponentTest.kt) runs Spring Boot and WireMock on random ports, sends a real HTTP search, checks both supplier requests, and verifies the complete ordered response. Tests need no external services.
+
+For manual searches, start the suppliers or point `CRAZY_AIR_URL` and `TOUGH_JET_URL` at their search endpoints before running `bootRun`. The defaults are `http://localhost:8081/flights` and `http://localhost:8082/flights`. Both endpoints accept a JSON POST and return a JSON array. The assignment provides no live endpoints.
+
+```sh
+curl 'http://localhost:8080/flights?origin=LHR&destination=AMS&departureDate=2030-06-01&returnDate=2030-06-05&numberOfPassengers=2'
+curl 'http://localhost:9001/actuator/health'
+```
+
+## Architecture
+
+- [Domain](deblock-flights-domain) owns the search criteria, flight times and fare rules. It uses Kotlin and the JDK.
+- [Application](deblock-flights-application) defines the `SearchFlightsPort` input port and the `RetrieveFlightsPort` output port. `SearchFlightsUseCase` dispatches all supplier requests concurrently, then merges and sorts successful results with a Java Stream. The module depends only on the domain and the Kotlin standard library.
+- [Adapters](deblock-flights-adapters) contains the Spring Boot application, generated HTTP contract, endpoint, supplier clients and mappers. Spring supplies a virtual-thread executor and propagates `X-Request-Id` to both suppliers.
+
+To add a supplier, implement `RetrieveFlightsPort` as a Spring bean, configure its HTTP client, and test its mapping. Spring injects all implementations into the use case.
+
+## Search rules and assumptions
+
+- Airport codes must be distinct and contain three uppercase ASCII letters. The return date may equal the departure date. A search accepts 1–4 passengers. Invalid input returns `400` with a problem detail.
+- Prices are totals for the party. CrazyAir supplies `price` directly. ToughJet uses `basePrice × (1 − discount / 100) + tax`. All inputs keep their decimal precision. Only the final `fare` is rounded to two decimal places with `BigDecimal` and `HALF_UP`. For example, a base price of 100.004, a 12.5% discount and 8.454 tax produce a JSON fare of `95.96`.
+- CrazyAir local times retain their original wall-clock values. ToughJet instants retain the UTC suffix (`Z`). This avoids assuming a time zone for an airport.
+- A supplier reports no matches with a successful `[]` response. A `404` counts as a failed search because neither supplier defines it as an empty result. If any supplier succeeds, the API returns `200` with the available flights. If all fail, it returns `502`.
+- Supplier logs include the request ID, supplier name and either the result count or the failure category. The client distinguishes timeouts, connection failures, rejected requests, rate limits, supplier outages and invalid responses. It keeps supplier payloads out of error logs and public error messages. The [HTTP settings](deblock-flights-adapters/src/main/resources/application.yaml) default to a 500 ms connection timeout and a 2 s read timeout per supplier.
+
+---
+
 ## Submission Instructions
 
 Once you have completed the assignment, please add `kamil-deblock` as collaborator to the repository

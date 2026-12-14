@@ -1,0 +1,29 @@
+[
+  {
+    "airline": "Cloud",
+    "supplier": "ToughJet",
+    "fare": 95.96,
+    "departureAirportCode": "LHR",
+    "destinationAirportCode": "AMS",
+    "departureDate": "2030-06-01T14:00:00Z",
+    "arrivalDate": "2030-06-01T15:10:00Z"
+  },
+  {
+    "airline": "North Air",
+    "supplier": "CrazyAir",
+    "fare": 120.01,
+    "departureAirportCode": "LHR",
+    "destinationAirportCode": "AMS",
+    "departureDate": "2030-06-01T10:00:00",
+    "arrivalDate": "2030-06-01T12:15:00"
+  },
+  {
+    "airline": "Sky",
+    "supplier": "ToughJet",
+    "fare": 145.00,
+    "departureAirportCode": "LHR",
+    "destinationAirportCode": "AMS",
+    "departureDate": "2030-06-01T08:30:00Z",
+    "arrivalDate": "2030-06-01T09:45:00Z"
+  }
+]

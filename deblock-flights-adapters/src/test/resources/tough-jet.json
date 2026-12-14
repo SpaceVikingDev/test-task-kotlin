@@ -1,0 +1,22 @@
+[
+  {
+    "carrier": "Sky",
+    "basePrice": 150,
+    "tax": 10,
+    "discount": 10,
+    "departureAirportName": "LHR",
+    "arrivalAirportName": "AMS",
+    "outboundDateTime": "2030-06-01T08:30:00Z",
+    "inboundDateTime": "2030-06-01T09:45:00Z"
+  },
+  {
+    "carrier": "Cloud",
+    "basePrice": 100.004,
+    "tax": 8.454,
+    "discount": 12.5,
+    "departureAirportName": "LHR",
+    "arrivalAirportName": "AMS",
+    "outboundDateTime": "2030-06-01T14:00:00Z",
+    "inboundDateTime": "2030-06-01T15:10:00Z"
+  }
+]

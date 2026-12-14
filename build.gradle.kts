@@ -1,40 +1,35 @@
 plugins {
-    kotlin("jvm") version "2.0.20"
-    kotlin("plugin.spring") version "2.0.20"
-    id("org.springframework.boot") version "3.1.5"
-    id("io.spring.dependency-management") version "1.1.4"
+    alias(libs.plugins.kotlin) apply false
+    alias(libs.plugins.spring.boot) apply false
+    alias(libs.plugins.openapi) apply false
 }
 
-group = "org.deblock"
-version = "0.0.1-SNAPSHOT"
+val catalog = libs
 
-java {
-    toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
+subprojects {
+    apply(plugin = "org.jetbrains.kotlin.jvm")
+    group = "org.deblock"
+    version = "0.0.1-SNAPSHOT"
+
+    repositories {
+        mavenCentral()
     }
-}
 
-repositories {
-    mavenCentral()
-}
-
-dependencies {
-    implementation("org.springframework.boot:spring-boot-starter-web")
-    implementation("org.jetbrains.kotlin:kotlin-reflect")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
-    
-    testImplementation("org.springframework.boot:spring-boot-starter-test") {
-        exclude(group = "org.junit.vintage", module = "junit-vintage-engine")
+    extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> {
+        jvmToolchain(21)
+        compilerOptions {
+            freeCompilerArgs.add("-Xjsr305=strict")
+            allWarningsAsErrors.set(true)
+        }
     }
-}
 
-tasks.withType<Test> {
-    useJUnitPlatform()
-}
+    dependencies {
+        "testImplementation"(platform(catalog.spring.bom))
+        "testImplementation"(catalog.junit.jupiter)
+        "testRuntimeOnly"(catalog.junit.launcher)
+    }
 
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-    compilerOptions {
-        freeCompilerArgs.addAll("-Xjsr305=strict")
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+    tasks.withType<Test>().configureEach {
+        useJUnitPlatform()
     }
 }

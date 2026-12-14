@@ -1,0 +1,11 @@
+[
+  {
+    "airline": "North Air",
+    "price": 120.005,
+    "cabinclass": "E",
+    "departureAirportCode": "LHR",
+    "destinationAirportCode": "AMS",
+    "departureDate": "2030-06-01T10:00:00",
+    "arrivalDate": "2030-06-01T12:15:00"
+  }
+]

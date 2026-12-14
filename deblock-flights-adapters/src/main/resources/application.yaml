@@ -1,0 +1,28 @@
+spring:
+  application:
+    name: deblock-flights
+  mvc:
+    problemdetails:
+      enabled: true
+
+management:
+  server:
+    port: ${MANAGEMENT_PORT:9001}
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  pattern:
+    correlation: "[%X{requestId}] "
+
+suppliers:
+  crazy-air:
+    url: ${CRAZY_AIR_URL:http://localhost:8081/flights}
+    connect-timeout: ${CRAZY_AIR_CONNECT_TIMEOUT:500ms}
+    read-timeout: ${CRAZY_AIR_READ_TIMEOUT:2s}
+  tough-jet:
+    url: ${TOUGH_JET_URL:http://localhost:8082/flights}
+    connect-timeout: ${TOUGH_JET_CONNECT_TIMEOUT:500ms}
+    read-timeout: ${TOUGH_JET_READ_TIMEOUT:2s}

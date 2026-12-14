@@ -1,0 +1,22 @@
+[versions]
+kotlin = "2.2.21"
+springBoot = "3.5.16"
+openapi = "7.28.0"
+wiremock = "3.13.1"
+
+[libraries]
+spring-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "springBoot" }
+spring-web = { module = "org.springframework.boot:spring-boot-starter-web" }
+spring-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-boot-test = { module = "org.springframework.boot:spring-boot-test" }
+spring-test = { module = "org.springframework:spring-test" }
+jackson-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin" }
+kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+wiremock = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }
+
+[plugins]
+kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
+openapi = { id = "org.openapi.generator", version.ref = "openapi" }

@@ -1,0 +1,95 @@
+openapi: 3.0.3
+info:
+  title: Deblock Flights
+  version: 1.0.0
+paths:
+  /flights:
+    get:
+      operationId: searchFlights
+      tags: [SearchFlights]
+      parameters:
+        - name: origin
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/AirportCode'
+        - name: destination
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/AirportCode'
+        - name: departureDate
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: returnDate
+          in: query
+          required: true
+          description: On or after the departure date.
+          schema: { type: string, format: date }
+        - name: numberOfPassengers
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1, maximum: 4 }
+      responses:
+        '200':
+          description: Flights from all successful suppliers, ordered by total fare.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchFlightsResponse'
+        '400':
+          description: Invalid search criteria.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '502':
+          description: No supplier could complete the search.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Unexpected server error.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  schemas:
+    AirportCode:
+      type: string
+      pattern: '^[A-Z]{3}$'
+    SearchFlightsResponse:
+      type: object
+      required: [airline, supplier, fare, departureAirportCode, destinationAirportCode, departureDate, arrivalDate]
+      properties:
+        airline: { type: string }
+        supplier: { type: string }
+        fare:
+          type: number
+          description: Total price for all passengers rounded to two decimal places.
+          minimum: 0
+          multipleOf: 0.01
+        departureAirportCode:
+          $ref: '#/components/schemas/AirportCode'
+        destinationAirportCode:
+          $ref: '#/components/schemas/AirportCode'
+        departureDate:
+          type: string
+          description: ISO date and time, local or UTC as supplied.
+        arrivalDate:
+          type: string
+          description: ISO date and time, local or UTC as supplied.
+    Problem:
+      type: object
+      required: [title, status]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
